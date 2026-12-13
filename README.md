@@ -114,7 +114,7 @@ The images of this container are tagged with [semantic
 versions](https://semver.org) that align with the [version and build of Foundry
 Virtual Tabletop](https://foundryvtt.com/article/versioning/) that they support.
 The major and minor numbers always match the Foundry release: `14.371` runs
-Foundry version 14, build 369. Patch numbers mark fixes to this image for that
+Foundry version 14, build 371. Patch numbers mark fixes to this image for that
 same Foundry release, so `14.371.0` and `14.371.1` run the same build of
 Foundry.
 
