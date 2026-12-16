@@ -136,7 +136,7 @@ jobs:
           inputs.scan && (
             github.event_name == 'pull_request' || github.event_name == 'merge_group' ||
             startsWith(github.ref, 'refs/heads/'))
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # tag=v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # tag=v4.39.6
         with:
           category: trivy-image-${{ steps.slugs.outputs.platform }}
           sarif_file: trivy-image.sarif
