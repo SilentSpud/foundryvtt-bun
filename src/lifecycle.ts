@@ -38,16 +38,20 @@ export async function runChild(
     options: RunChildOptions = {},
 ): Promise<number> {
     const logger = options.logger ?? silentLogger;
-    const proc = Bun.spawn(argv, {
-        cwd: options.cwd,
-        env: options.env,
-        stdio: ["inherit", "inherit", "inherit"],
-    });
+    // Register handlers before spawning: a signal that arrived between the
+    // spawn and the registration would kill us with the default action and
+    // orphan the child.  Signals received before the child exists are queued.
+    let proc: Bun.Subprocess | undefined;
+    const pending: NodeJS.Signals[] = [];
     const handlers: [NodeJS.Signals, () => void][] = [
         ...(options.forward ?? []).map(
             (signal): [NodeJS.Signals, () => void] => [
                 signal,
                 () => {
+                    if (!proc) {
+                        pending.push(signal);
+                        return;
+                    }
                     logger.debug(
                         `Sending ${signal} signal to child pid: ${proc.pid}`,
                     );
@@ -63,12 +67,22 @@ export async function runChild(
         process.on(signal, handler);
     }
     try {
-        logger.debug(`Waiting for child pid: ${proc.pid} to exit.`);
-        await proc.exited;
+        const child = Bun.spawn(argv, {
+            cwd: options.cwd,
+            env: options.env,
+            stdio: ["inherit", "inherit", "inherit"],
+        });
+        proc = child;
+        for (const signal of pending.splice(0)) {
+            logger.debug(`Sending ${signal} signal to child pid: ${child.pid}`);
+            child.kill(signal);
+        }
+        logger.debug(`Waiting for child pid: ${child.pid} to exit.`);
+        await child.exited;
+        return exitStatus(child);
     } finally {
         for (const [signal, handler] of handlers) {
             process.off(signal, handler);
         }
     }
-    return exitStatus(proc);
 }
